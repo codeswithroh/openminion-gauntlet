@@ -9,3 +9,5 @@ reports/drafts/*.md
 .vercel/
 node_modules/
 *.egg-info/
+.vercel
+.env*

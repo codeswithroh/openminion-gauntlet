@@ -9,12 +9,12 @@ stop_conditions: [probe passed on retry, failure caused by missing credentials, 
 version: 1
 ---
 
-# Gauntlet triage
+## Purpose
 
-Use this skill when a Gauntlet probe failed or errored and someone needs to
+Gauntlet triage. Use this skill when a Gauntlet probe failed or errored and someone needs to
 decide what it means.
 
-## Steps
+## Recipe
 
 1. Read the failure with `get_probe_failure`. Note the expected and actual
    values, the provider, the model and the OpenMinion version.

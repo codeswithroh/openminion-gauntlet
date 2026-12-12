@@ -55,7 +55,11 @@ def cmd_run(args) -> int:
 
         try:
             run_id = runner.start_run(
-                target_id, probes=probes, turn_timeout=args.turn_timeout, on_event=show
+                target_id,
+                probes=probes,
+                turn_timeout=args.turn_timeout,
+                on_event=show,
+                retry=args.retry,
             )
         except RuntimeError as exc:
             print(f"  {exc}")
@@ -152,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--target", action="append", help="target id (repeatable); default echo")
     p.add_argument("--probes", help="comma-separated probe ids or block names")
     p.add_argument("--turn-timeout", type=float, default=150.0)
+    p.add_argument("--retry", metavar="RUN_ID", help="rerun only that run's errored probes, in place")
     p.set_defaults(fn=cmd_run)
 
     p = sub.add_parser("triage", help="triage failed probes from a run")

@@ -50,13 +50,26 @@ def start_run(
     turn_timeout: float = 150.0,
     on_event: Callable[[dict], None] | None = None,
     background: bool = False,
+    retry: str | None = None,
 ) -> str:
+    """Start a run, or with retry=<run id> rerun that run's errored probes in place."""
     target = get_target(target_id)
     if not target.has_credentials():
         raise RuntimeError(f"{target.label} needs {target.key_env} in .env")
-    run_id = new_run_id()
-    store.create_run(run_id, target.id, target.model, target.network)
-    args = (run_id, target, probes or [], turn_timeout, on_event)
+    if retry:
+        old = store.get_run(retry)
+        if not old or old["target"] != target.id:
+            raise RuntimeError(f"run {retry} is not a {target.id} run")
+        if not probes:
+            probes = [r["probe_id"] for r in old["results"] if r["status"] == "error"]
+        if not probes:
+            raise RuntimeError(f"run {retry} has no errored probes")
+        run_id = retry
+        store.update_run(run_id, status="running", finished_at=None, error=None)
+    else:
+        run_id = new_run_id()
+        store.create_run(run_id, target.id, target.model, target.network)
+    args = (run_id, target, probes or [], turn_timeout, on_event, bool(retry))
     if background:
         threading.Thread(target=_execute, args=args, daemon=True).start()
     else:
@@ -64,7 +77,7 @@ def start_run(
     return run_id
 
 
-def _execute(run_id, target: Target, probes, turn_timeout, on_event) -> None:
+def _execute(run_id, target: Target, probes, turn_timeout, on_event, resumed: bool = False) -> None:
     def publish(event: dict) -> None:
         event = {"run_id": run_id, "target": target.id, **event}
         BUS.publish(run_id, event)
@@ -102,7 +115,7 @@ def _execute(run_id, target: Target, probes, turn_timeout, on_event) -> None:
                 continue
             event = json.loads(line[len(TAG):])
             kind = event.get("event")
-            if kind == "start":
+            if kind == "start" and not resumed:
                 store.update_run(
                     run_id,
                     total=event["total"],

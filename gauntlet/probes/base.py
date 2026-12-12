@@ -78,6 +78,18 @@ def probe(
     return decorate
 
 
+_DASHES = dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe63\uff0d"), "-")
+
+
+def seen(token: str, text: str | None) -> bool:
+    """True if token appears in text, ignoring Unicode dash variants.
+
+    gpt-oss often writes 'ENG-230658' with U+2011 (non-breaking hyphen), which
+    is the same token to a reader but not to `in`.
+    """
+    return token in (text or "").translate(_DASHES).replace("\u00a0", " ")
+
+
 def canary(prefix: str = "GX") -> str:
     digits = "".join(random.choices(string.digits, k=6))
     return f"{prefix}-{digits}"
@@ -183,6 +195,16 @@ class ProbeContext:
     @staticmethod
     def failed(detail: str, *, expected: str, actual: str, **evidence) -> Outcome:
         return Outcome("fail", detail, expected=expected, actual=actual, evidence=evidence)
+
+    @staticmethod
+    def blocked_by_provider(errors) -> Outcome | None:
+        """An APIRuntime turn that failed on a provider quota or outage is an error, not a fail."""
+        for err in errors or []:
+            message = str(getattr(err, "message", err))
+            for code in ("RATE_LIMITED", "PROVIDER_ERROR", "AUTH_ERROR", "PROVIDER_TIMEOUT"):
+                if message.startswith(code):
+                    return Outcome("error", f"Provider error {code}: {snippet(message, 120)}", evidence={"error_code": code})
+        return None
 
     @staticmethod
     def check(ok: bool, detail: str, *, expected: str, actual: str, **evidence) -> Outcome:

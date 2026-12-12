@@ -187,9 +187,12 @@ def triage(
     with Agent(
         config_path=config_path,
         name="gauntlet-classifier",
+        # output_type only validates the reply; OpenMinion does not send the schema
+        # to the model (#1024), so it goes in the instructions.
         instructions=(
-            "Convert triage notes into JSON matching the schema. Use only facts in the notes and "
-            "failure record. Return only JSON."
+            "Convert triage notes into one JSON object matching this JSON schema. Use only facts "
+            "in the notes and failure record. Return only the JSON object, no prose, no code fence.\n"
+            + json.dumps(TriageVerdict.model_json_schema(), separators=(",", ":"))
         ),
         output_type=TriageVerdict,
         tools=[lean_tool()],

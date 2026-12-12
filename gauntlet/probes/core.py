@@ -8,7 +8,9 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from .base import canary, probe, snippet
+from openminion import ProviderError, TurnTimeoutError
+
+from .base import canary, probe, snippet, seen
 
 
 # ---------------------------------------------------------------- execution
@@ -87,6 +89,7 @@ def turn_deadline(ctx):
     block="execution",
     title="Cancelling a running turn ends it without a late answer",
     expect="setting cancel_event while a tool runs ends the turn within 6s and no completed answer is appended",
+    related_issues=(952,),
 )
 def cancel(ctx):
     from openminion import tool
@@ -171,7 +174,7 @@ def exact_instruction(ctx):
         result = ctx.run(agent, f"Reply with exactly this token and nothing else: {token}")
     text = result.text.strip()
     return ctx.check(
-        token in text,
+        seen(token, text),
         "Canary returned" + (" exactly" if text == token else " with extra text"),
         expected=token,
         actual=snippet(text, 200),
@@ -190,6 +193,7 @@ class Ticket(BaseModel):
     block="models",
     title="Pydantic output_type returns a validated object",
     expect="result.output is a Ticket with severity 'high' for a crash report",
+    related_issues=(1024, 933),
 )
 def structured_output(ctx):
     from openminion import AgentOutputValidationError
@@ -289,10 +293,10 @@ def forced_call(ctx):
         session_id=ctx.session(),
     ) as agent:
         result = ctx.run(agent, "What is the release tag of build 4411?")
-    ok = len(calls) >= 1 and token in result.text
+    ok = len(calls) >= 1 and seen(token, result.text)
     return ctx.check(
         ok,
-        f"Tool ran {len(calls)}x; tag {'in' if token in result.text else 'missing from'} answer",
+        f"Tool ran {len(calls)}x; tag {'in' if seen(token, result.text) else 'missing from'} answer",
         expected=f"tool called, answer contains {token}",
         actual=f"calls={calls}, text={snippet(result.text, 160)!r}",
         tool_calls_metadata=result.metadata.get("tool_calls_count"),
@@ -329,7 +333,7 @@ def model_choice(ctx):
         session_id=ctx.session(),
     ) as agent:
         result = ctx.run(agent, "Who is on call for the platform team right now?")
-    ok = any(not c.startswith("weather:") for c in calls) and name in result.text
+    ok = any(not c.startswith("weather:") for c in calls) and seen(name, result.text)
     return ctx.check(
         ok,
         f"Calls: {calls or 'none'}",
@@ -430,6 +434,8 @@ def forced_typo_signal(ctx):
             session_id=ctx.session(),
         ) as agent:
             result = ctx.run(agent, "Check build 9.")
+    except (ProviderError, TurnTimeoutError):
+        raise  # a provider failure is not the SDK rejecting the typo
     except Exception as exc:
         return ctx.passed(f"Rejected with {type(exc).__name__}: {snippet(exc, 160)}")
     flagged = any("lookup_buildd" in str(v) for v in result.metadata.values())
@@ -452,6 +458,8 @@ def forced_typo_signal(ctx):
 def min_scope_validation(ctx):
     from openminion import tool
 
+    # Decoration and registration only: no model call, so a provider error can
+    # never be mistaken for the SDK rejecting the value.
     try:
 
         @tool(min_scope="READ_ONLYY")
@@ -459,14 +467,14 @@ def min_scope_validation(ctx):
             """Read one config key."""
             return key
 
-        with ctx.agent(tools=[read_config], session_id=ctx.session()) as agent:
-            ctx.run(agent, "Read config key a.")
+        with ctx.agent(tools=[read_config], session_id=ctx.session()):
+            pass
     except Exception as exc:
         return ctx.passed(f"Rejected with {type(exc).__name__}: {snippet(exc, 160)}")
     return ctx.failed(
         "Typo in min_scope accepted silently",
         expected="ValueError naming the allowed scopes",
-        actual="decorator and run accepted 'READ_ONLYY'",
+        actual="@tool and Agent(tools=...) both accepted 'READ_ONLYY'",
     )
 
 

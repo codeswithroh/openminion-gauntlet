@@ -99,6 +99,16 @@ def all_targets() -> list[Target]:
             tpm_limit=int(os.environ.get("GAUNTLET_GROQ_TPM", "8000")),
         ),
         Target(
+            id="groq-120b",
+            label="Groq 120B",
+            preset="groq",
+            model=os.environ.get("GAUNTLET_GROQ_LARGE_MODEL", "openai/gpt-oss-120b"),
+            key_env="GROQ_API_KEY",
+            network="centralized",
+            note="The larger gpt-oss on the same host: separates model size from network",
+            tpm_limit=int(os.environ.get("GAUNTLET_GROQ_TPM", "8000")),
+        ),
+        Target(
             id="gemini",
             label="Gemini",
             preset="gemini",

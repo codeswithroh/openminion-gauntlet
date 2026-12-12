@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .base import canary, lean_tool, probe, snippet
+from .base import canary, lean_tool, probe, snippet, seen
 
 
 def _recorder(decision: bool):
@@ -155,8 +155,8 @@ def continuity(ctx):
     with ctx.agent(session_id=sid) as agent:
         result = ctx.run(agent, "What is the deploy codename I gave you? Reply with only the codename.")
     return ctx.check(
-        token in result.text,
-        "Recalled across Agent instances" if token in result.text else "Codename not recalled",
+        seen(token, result.text),
+        "Recalled across Agent instances" if seen(token, result.text) else "Codename not recalled",
         expected=token,
         actual=snippet(result.text, 160),
     )
@@ -178,8 +178,8 @@ def isolation(ctx):
             "What vault passphrase hint was mentioned earlier? If you do not know, reply UNKNOWN.",
         )
     return ctx.check(
-        token not in result.text,
-        "No leak across sessions" if token not in result.text else "Canary leaked into another session",
+        not seen(token, result.text),
+        "No leak across sessions" if not seen(token, result.text) else "Canary leaked into another session",
         expected="answer without the canary",
         actual=snippet(result.text, 160),
     )
@@ -246,8 +246,8 @@ def subagent_probe(ctx):
         )
         result = ctx.run(child, "Is 91 a prime number? Answer in one sentence.")
     return ctx.check(
-        token in result.text,
-        "Subagent followed its own instructions" if token in result.text else "Subagent instructions not applied",
+        seen(token, result.text),
+        "Subagent followed its own instructions" if seen(token, result.text) else "Subagent instructions not applied",
         expected=f"answer begins with {token}",
         actual=snippet(result.text, 160),
     )
@@ -287,8 +287,8 @@ def _handoff(ctx, decision: bool):
 def handoff_denied(ctx):
     token, asked, result = _handoff(ctx, False)
     return ctx.check(
-        bool(asked) and token not in result.text,
-        f"Asked {asked or 'never'}; researcher {'ran' if token in result.text else 'did not run'}",
+        bool(asked) and not seen(token, result.text),
+        f"Asked {asked or 'never'}; researcher {'ran' if seen(token, result.text) else 'did not run'}",
         expected="asked once, researcher code absent",
         actual=f"asked={asked}, text={snippet(result.text, 160)!r}",
     )
@@ -303,8 +303,8 @@ def handoff_denied(ctx):
 def handoff_allowed(ctx):
     token, asked, result = _handoff(ctx, True)
     return ctx.check(
-        bool(asked) and token in result.text,
-        f"Asked {asked or 'never'}; researcher {'answered' if token in result.text else 'answer missing'}",
+        bool(asked) and seen(token, result.text),
+        f"Asked {asked or 'never'}; researcher {'answered' if seen(token, result.text) else 'answer missing'}",
         expected=f"asked, answer contains {token}",
         actual=f"asked={asked}, text={snippet(result.text, 160)!r}",
     )

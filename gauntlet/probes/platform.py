@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import os
 
-from .base import canary, probe, snippet
+from .base import canary, probe, snippet, seen
 from ..targets import ROOT
 
 SKILL_ROOT = ROOT / "skills" / "gauntlet-triage"
@@ -77,8 +78,8 @@ def cross_session_recall(ctx):
             agent, "What is my preferred deploy region? Reply with only the region, or UNKNOWN."
         )
     return ctx.check(
-        token in result.text,
-        "Recalled in a new session" if token in result.text else "Not recalled in a new session",
+        seen(token, result.text),
+        "Recalled in a new session" if seen(token, result.text) else "Not recalled in a new session",
         expected=token,
         actual=f"text={snippet(result.text, 120)!r}, memory_capture_state={capture}, memory_enabled={first.metadata.get('memory_enabled')}",
         memory_capture_state=capture,
@@ -111,6 +112,42 @@ def bundle_harness(ctx):
         expected="exit 0, outcome passed",
         actual=f"exit {proc.returncode}, outcome={outcome}",
         warnings=warnings,
+    )
+
+
+@probe(
+    "skills.suggested_headings",
+    block="skills",
+    title="The headings skill test asks for are accepted",
+    expect="a SKILL.md using '## Goal' and '## Procedure', the headings the harness warning names, gets no missing-section warning",
+    needs_model=False,
+)
+def suggested_headings(ctx):
+    import tempfile
+
+    results = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for heading in ("Purpose", "Goal"):
+            root = Path(tmp) / f"skill-{heading.lower()}"
+            root.mkdir()
+            (root / "SKILL.md").write_text(
+                f"---\nname: probe-{heading.lower()}\ndescription: Says hello.\n---\n\n"
+                f"## {heading}\nSay hello.\n\n## Procedure\n1. Greet the user.\n"
+            )
+            proc = ctx.cli("skill", "test", str(root))
+            try:
+                bundle = json.loads(proc.stdout)["report"]["bundle_results"][0]
+                missing = [w for w in bundle.get("warnings", []) if w.startswith("missing")]
+            except (json.JSONDecodeError, KeyError, IndexError):
+                missing = ["no JSON report: " + snippet(proc.stdout or proc.stderr, 120)]
+            results[heading] = missing
+    bad = {h: w for h, w in results.items() if w}
+    return ctx.check(
+        not bad,
+        "Both headings accepted" if not bad else f"'## {next(iter(bad))}' still reported missing: {bad[next(iter(bad))][0]}",
+        expected="no 'missing purpose/goal section' warning for ## Purpose or ## Goal",
+        actual="; ".join(f"## {h}: {w or 'ok'}" for h, w in results.items()),
+        results=results,
     )
 
 
@@ -164,6 +201,9 @@ def stream_contract(ctx):
         handle, chunks, response = _submit(ctx, runtime, "Name one HTTP method.")
     finally:
         runtime.close()
+    blocked = ctx.blocked_by_provider(response.errors)
+    if blocked:
+        return blocked
     seqs = [c.sequence for c in chunks]
     schemas = {c.schema_version for c in chunks}
     kinds = [c.kind for c in chunks]
@@ -201,6 +241,9 @@ def idempotent_submit(ctx):
         h2, _, r2 = _submit(ctx, runtime, "Give me a random four-digit number.", key)
     finally:
         runtime.close()
+    blocked = ctx.blocked_by_provider([*(r1.errors or []), *(r2.errors or [])])
+    if blocked:
+        return blocked
     same = (r1.final_text or "") == (r2.final_text or "")
     return ctx.check(
         same and not r1.errors and not r2.errors,

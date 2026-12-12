@@ -39,10 +39,13 @@ def publish(out: Path = SITE) -> dict[str, int]:
 
     summary = report.summary()
     summary["static"] = True
+    summary["runs"] = [r for r in summary.get("runs", []) if r["status"] == "done"]
     _write_json(out / "data" / "summary.json", summary)
-    _write_json(out / "data" / "runs.json", store.list_runs(100))
+    # only finished runs: a killed or in-progress run is not a result
+    done = [r for r in store.list_runs(100) if r["status"] == "done"]
+    _write_json(out / "data" / "runs.json", done)
     runs = 0
-    for run in store.list_runs(100):
+    for run in done:
         detail = store.get_run(run["id"])
         if detail:
             _write_json(out / "data" / "runs" / f"{run['id']}.json", detail)

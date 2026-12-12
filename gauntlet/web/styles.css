@@ -215,3 +215,4 @@ pre.block { background: #0f1117; color: #d8dbe5; padding: 14px; border-radius: 1
 .content .card:nth-child(4) { animation-delay: 0.15s; }
 .content .card:nth-child(n+5) { animation-delay: 0.2s; }
 @media (prefers-reduced-motion: reduce) { .content * { animation: none !important; } }
+.cmd-steps li, .cmd { min-width: 0; max-width: 100%; }
