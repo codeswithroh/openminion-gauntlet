@@ -69,6 +69,7 @@ def start_run(
     else:
         run_id = new_run_id()
         store.create_run(run_id, target.id, target.model, target.network)
+    turn_timeout = max(turn_timeout, target.min_turn_timeout)
     args = (run_id, target, probes or [], turn_timeout, on_event, bool(retry))
     if background:
         threading.Thread(target=_execute, args=args, daemon=True).start()

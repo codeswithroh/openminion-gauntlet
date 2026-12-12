@@ -41,6 +41,7 @@ class Target:
     network: str  # "cortensor" | "centralized" | "offline"
     note: str = ""
     tpm_limit: int = 0  # provider tokens-per-minute cap; the worker paces probes under it
+    min_turn_timeout: float = 0  # slow models get at least this many seconds per turn
 
     @property
     def home(self) -> Path:
@@ -138,6 +139,7 @@ def all_targets() -> list[Target]:
             network="centralized",
             tpm_limit=int(os.environ.get("GAUNTLET_GEMINI_TPM", "20000")),
             note="Open-weights Gemma 4 through Google AI Studio (Cortensor's Gemma 4 bonus track)",
+            min_turn_timeout=480.0,  # about 13 s per call with thinking, 3 to 6 calls per turn
         ),
         Target(
             id="echo",
