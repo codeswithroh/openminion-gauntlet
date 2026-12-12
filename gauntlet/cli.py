@@ -95,11 +95,21 @@ def cmd_triage(args) -> int:
     else:
         run = store.get_run(args.run)
         pairs = [(args.run, r["probe_id"]) for r in run["results"] if r["status"] in ("fail", "error")]
+    from openminion import ProviderError
+
+    from .redact import redact
+
+    code = 0
     for run_id, probe_id in pairs:
         print(f"\n=== {probe_id}")
-        finding_id = triage(run_id, probe_id, approval=approve, on_step=step)
+        try:
+            finding_id = triage(run_id, probe_id, approval=approve, on_step=step)
+        except ProviderError as exc:
+            print(f"triage stopped: the triage model's provider failed ({redact(str(exc))[:300]})")
+            code = 2
+            continue
         print(f"finding #{finding_id} stored")
-    return 0
+    return code
 
 
 def cmd_report(args) -> int:

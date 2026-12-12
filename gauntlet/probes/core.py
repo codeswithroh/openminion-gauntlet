@@ -273,6 +273,7 @@ def token_accounting(ctx):
     block="tools",
     title="A forced tool actually executes",
     expect="the forced tool runs once and its value reaches the answer",
+    related_issues=(719, 927),
 )
 def forced_call(ctx):
     from openminion import tool
@@ -308,6 +309,7 @@ def forced_call(ctx):
     block="tools",
     title="Model picks the right tool on its own",
     expect="without forced_tools, the model calls get_oncall and answers with its value",
+    related_issues=(726, 809),
 )
 def model_choice(ctx):
     from openminion import tool

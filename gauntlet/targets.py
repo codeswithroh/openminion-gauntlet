@@ -109,6 +109,16 @@ def all_targets() -> list[Target]:
             tpm_limit=int(os.environ.get("GAUNTLET_GROQ_TPM", "8000")),
         ),
         Target(
+            id="groq-qwen",
+            label="Groq Qwen",
+            preset="groq",
+            model=os.environ.get("GAUNTLET_GROQ_QWEN_MODEL", "qwen/qwen3.8-27b"),
+            key_env="GROQ_API_KEY",
+            network="centralized",
+            note="A different model family on the same host; Gauntlet's default triage model on Groq",
+            tpm_limit=int(os.environ.get("GAUNTLET_GROQ_TPM", "8000")),
+        ),
+        Target(
             id="gemini",
             label="Gemini",
             preset="gemini",

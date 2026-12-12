@@ -115,6 +115,7 @@ def write_allowed_once(ctx):
     block="permissions",
     title="A dangerous tool is gated and stays blocked on deny",
     expect="@tool(dangerous=True) asks for approval and does not run when denied",
+    related_issues=(719, 870),
 )
 def dangerous_denied(ctx):
     from openminion import tool

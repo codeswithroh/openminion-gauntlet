@@ -60,7 +60,7 @@ gauntlet run ─► worker process per target (own OPENMINION_HOME)
 
 gauntlet triage ─► investigator Agent  (tools: get_probe_failure, search_known_issues, read_sdk_source;
                                         instructions: skills/gauntlet-triage/SKILL.md)
-                ─► classifier Agent    (output_type=TriageVerdict, Pydantic)
+                ─► classifier Agent    (typed submit_verdict tool, validated as TriageVerdict)
                 ─► reviewer subagent() (checks the verdict against the evidence)
                 ─► publisher Agent     (save_bug_draft: a write tool, so OpenMinion asks a human first)
 
@@ -90,7 +90,7 @@ Each target gets its own OpenMinion home under `.gauntlet/targets/<id>/`, create
 | `approval_callback` | permission probes; the dashboard's Allow once / Deny buttons |
 | `run(..., thread_id=...)` | `sessions.thread_resume_confirmation` |
 | `run(..., cancel_event=..., timeout_seconds=...)`, `TurnTimeoutError` | execution probes |
-| `output_type=` Pydantic, `AgentOutputValidationError` | `models.structured_output`; triage classifier with retry |
+| `output_type=` Pydantic, `AgentOutputValidationError` | `models.structured_output` (the triage classifier uses a typed tool instead; see What We Learned §3) |
 | `subagent()`, `Handoff` | delegation probes; triage reviewer |
 | `APIRuntime.submit_turn()`, `RuntimeTurnHandle.stream()`, `idempotency_key` | task probes |
 | `MemoryBundle` | memory probes |

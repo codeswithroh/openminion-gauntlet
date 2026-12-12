@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Callable, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from . import known_issues, store
 from .redact import redact
@@ -44,11 +44,40 @@ class TriageVerdict(BaseModel):
     impact: str = ""
 
 
+CANNED = (
+    "could not safely update the task conditions",
+    "closure judgment unavailable",
+    "couldn't provide a grounded",
+)
+
+
+def _canned(text: str) -> bool:
+    """OpenMinion runtime fallbacks that replace the model's answer (#719, #1021, #726)."""
+    low = (text or "").lower()
+    return any(phrase in low for phrase in CANNED)
+
+
+def run_paced(agent, message: str, attempts: int = 5, **kwargs):
+    """agent.run, waiting out per-minute rate limits; daily limits still raise."""
+    from openminion import ProviderError
+
+    for attempt in range(attempts):
+        try:
+            return agent.run(message, **kwargs)
+        except ProviderError as exc:
+            text = str(exc)
+            per_minute = getattr(exc, "code", "") == "RATE_LIMITED" and "per day" not in text and "(TPD)" not in text
+            if not per_minute or attempt == attempts - 1:
+                raise
+            time.sleep(65)  # one full per-minute window
+    raise RuntimeError("unreachable")
+
+
 def pick_triage_target() -> Target:
     wanted = os.environ.get("GAUNTLET_TRIAGE_TARGET", "").strip()
     if wanted:
         return get_target(wanted)
-    order = ["cortensor-portal", "groq", "gemini"]
+    order = ["cortensor-portal", "gemini", "groq-qwen", "groq-120b", "groq"]
     ready = {t.id: t for t in all_targets() if t.has_credentials() and t.preset != "echo"}
     for target_id in order:
         if target_id in ready:
@@ -78,17 +107,20 @@ def _build_tools(failure: dict):
                 "actual", "target", "model", "network", "openminion_version", "latency_ms",
             )
         }
-        payload["evidence"] = failure.get("evidence")
+        payload["evidence"] = json.dumps(failure.get("evidence"), default=str)[:900]
         payload["history_on_this_target"] = [
             h["status"] for h in store.probe_history(failure["probe_id"], failure["target"])
         ]
-        return json.dumps(payload, default=str)[:6000]
+        return json.dumps(payload, default=str)[:2400]
 
     @tool(min_scope="READ_ONLY", idempotent=True)
     def search_known_issues(query: str) -> str:
         """Search existing OpenMinion GitHub issues. Returns the top matches with number, title and state."""
         hits = known_issues.search(query, limit=5)
-        return json.dumps(hits)[:5000] if hits else "no matching issues"
+        if not hits:
+            return "no matching issues"
+        lines = [f"#{h['number']} [{h.get('state', '?')}] {h['title']}" for h in hits]
+        return "\n".join(lines)[:1600]
 
     @tool(min_scope="READ_ONLY", idempotent=True)
     def read_sdk_source(symbol: str) -> str:
@@ -120,7 +152,7 @@ def sdk_grep(symbol: str, max_hits: int = 3, context: int = 10) -> str:
                 break
         if len(hits) >= max_hits:
             break
-    return "\n\n".join(hits)[:6000] if hits else f"no source match for {needle!r}"
+    return "\n\n".join(hits)[:2400] if hits else f"no source match for {needle!r}"
 
 
 # --------------------------------------------------------------- pipeline
@@ -132,7 +164,7 @@ def triage(
     on_step: Callable[[str, str], None] | None = None,
 ) -> int:
     """Triage one failed result and return the stored finding id."""
-    from openminion import AgentOutputValidationError, subagent, tool
+    from openminion import subagent, tool
 
     def step(name: str, text: str) -> None:
         if on_step:
@@ -160,60 +192,110 @@ def triage(
     step("investigate", f"Investigating on {target.label} ({target.model})")
     from openminion import Agent
 
-    with Agent(
-        config_path=config_path,
-        name="gauntlet-investigator",
-        instructions=(
-            "You triage failures found by Gauntlet, a conformance suite for the OpenMinion SDK. "
-            "Follow this skill exactly:\n\n" + skill
-        ),
-        tools=_build_tools(failure),
-        forced_tools=["get_probe_failure"],
-        session_id=session,
-    ) as investigator:
-        notes = investigator.run(
-            "Investigate this failed probe. Call get_probe_failure, then search_known_issues with "
-            "two or three phrasings, and read_sdk_source if an SDK symbol is involved. "
-            f"{hint} Finish with: classification, duplicate issue number if any, root cause, "
-            "and a draft title.",
-            timeout_seconds=300,
+    # No forced_tools: forcing a tool makes some models trip OpenMinion's task-update
+    # check and return a canned "restate the current task" reply (#719).
+    ask = (
+        "Investigate this failed probe. Call get_probe_failure, then search_known_issues with "
+        "two or three phrasings, and read_sdk_source if an SDK symbol is involved. "
+        f"{hint} Finish with: classification, duplicate issue number if any, root cause, "
+        "and a draft title."
+    )
+    notes_text = ""
+    for attempt in range(2):
+        with Agent(
+            config_path=config_path,
+            name="gauntlet-investigator",
+            instructions=(
+                "You triage failures found by Gauntlet, a conformance suite for the OpenMinion SDK. "
+                "Follow this skill exactly:\n\n" + skill
+            ),
+            tools=_build_tools(failure),
+            session_id=f"{session}-investigate-{attempt}",
+        ) as investigator:
+            notes_text = run_paced(investigator, ask, timeout_seconds=300).text
+        if not _canned(notes_text):
+            break
+        step("investigate", f"OpenMinion returned a canned reply ({notes_text[:90]!r}); retrying in a new session")
+    if _canned(notes_text):
+        notes_text = "Investigator unavailable. Failure record: " + json.dumps(
+            {k: failure.get(k) for k in ("probe_id", "expected", "actual", "detail")}, default=str
         )
+
+    class _Notes:
+        text = notes_text
+
+    notes = _Notes()
     step("investigate", notes.text[:1200])
 
     # 2. classify (typed output) + 3. review (subagent)
     step("classify", "Producing a typed verdict")
     verdict: TriageVerdict | None = None
     review_text = ""
+    # A typed tool, not output_type: OpenMinion's closure judge rewrites or voids a
+    # bare-JSON final answer (#1087, #1050), while tool arguments go through the
+    # provider's native tool-call schema. The arguments are validated with the same
+    # Pydantic model output_type would use.
+    submitted: list[TriageVerdict] = []
+
+    @tool(min_scope="READ_ONLY", idempotent=True)
+    def submit_verdict(
+        classification: str,
+        title: str,
+        summary: str,
+        area: str,
+        repro_steps: list[str],
+        duplicate_of: int = 0,
+        expected: str = "",
+        actual: str = "",
+        impact: str = "",
+    ) -> str:
+        """Record the triage verdict. classification is one of known_issue, new_bug, provider_limit, flaky, expected. duplicate_of is the existing issue number for known_issue, else 0."""
+        try:
+            verdict_obj = TriageVerdict(
+                classification=classification.strip().lower(),
+                duplicate_of=duplicate_of or None,
+                title=title,
+                summary=summary,
+                area=area,
+                repro_steps=repro_steps,
+                expected=expected,
+                actual=actual,
+                impact=impact,
+            )
+        except ValidationError as exc:
+            return f"Invalid verdict, call submit_verdict again with fixed fields: {exc.errors()[:3]}"
+        submitted.append(verdict_obj)
+        return "Verdict recorded."
+
     with Agent(
         config_path=config_path,
         name="gauntlet-classifier",
-        # output_type only validates the reply; OpenMinion does not send the schema
-        # to the model (#1024), so it goes in the instructions.
         instructions=(
-            "Convert triage notes into one JSON object matching this JSON schema. Use only facts "
-            "in the notes and failure record. Return only the JSON object, no prose, no code fence.\n"
-            + json.dumps(TriageVerdict.model_json_schema(), separators=(",", ":"))
+            "You turn bug-triage notes into a verdict. Call submit_verdict exactly once with "
+            "fields taken only from the notes and the failure record, then reply 'done'."
         ),
-        output_type=TriageVerdict,
-        tools=[lean_tool()],
+        tools=[submit_verdict],
         session_id=session + "-classify",
     ) as classifier:
         prompt = (
             "Failure record:\n"
             + json.dumps({k: failure.get(k) for k in ("probe_id", "title", "expect", "expected", "actual", "detail", "target", "model", "openminion_version")}, default=str)
             + "\n\nInvestigator notes:\n"
-            + notes.text[:5000]
+            + notes.text[:3500]
         )
         for attempt in range(2):
-            try:
-                verdict = classifier.run(prompt, timeout_seconds=240).output
+            # a fresh session each attempt so the prompt does not grow with history
+            run_paced(classifier, prompt, timeout_seconds=240, session_id=f"{session}-classify-{attempt}")
+            if submitted:
+                verdict = submitted[-1]
                 break
-            except AgentOutputValidationError as exc:
-                step("classify", f"Attempt {attempt + 1}: model output failed validation")
-                prompt += f"\n\nYour previous output was invalid ({str(exc)[:200]}). Return only valid JSON."
+            step("classify", f"Attempt {attempt + 1}: no verdict submitted")
+            prompt = "Call submit_verdict now; do not reply without calling it.\n\n" + prompt
         if verdict is None:
             verdict = _fallback_verdict(failure, notes.text)
             step("classify", "Fell back to the deterministic verdict")
+        else:
+            step("classify", f"{verdict.classification}" + (f" of #{verdict.duplicate_of}" if verdict.duplicate_of else ""))
 
         step("review", "Reviewer subagent is checking the verdict")
         reviewer = subagent(
@@ -227,7 +309,7 @@ def triage(
             tools=[lean_tool()],
             timeout_seconds=180,
         )
-        review_text = reviewer.run(
+        review_text = run_paced(reviewer, 
             "Verdict:\n" + verdict.model_dump_json(indent=1)
             + "\n\nEvidence:\n" + json.dumps({"expected": failure.get("expected"), "actual": failure.get("actual"), "detail": failure.get("detail")}, default=str)
         ).text.strip()
@@ -276,7 +358,7 @@ def triage(
             forced_tools=["save_bug_draft"],
             session_id=session + "-publish",
         ) as publisher:
-            publisher.run(f"Save the draft titled: {verdict.title}", approval_callback=gate, timeout_seconds=180)
+            run_paced(publisher, f"Save the draft titled: {verdict.title}", approval_callback=gate, timeout_seconds=180)
         store.update_finding(
             finding_id,
             approval="approved" if saved else "denied",
@@ -290,8 +372,14 @@ def triage(
 def _fallback_verdict(failure: dict, notes: str) -> TriageVerdict:
     spec = REGISTRY.get(failure["probe_id"])
     related = list(spec.related_issues) if spec else []
-    numbers = [int(n) for n in re.findall(r"#(\d{3,5})", notes)]
-    dup = next((n for n in numbers if known_issues.get(n)), related[0] if related else None)
+    # Only trust a duplicate the investigator named on its "duplicate" line; other
+    # issue numbers in the notes are often candidates it ruled out.
+    dup = None
+    line = re.search(r"duplicate[^\n:]*:\s*([^\n]*)", notes, re.I)
+    if line and not re.match(r"\W*(none|no\b|n/a)", line.group(1), re.I):
+        dup = next((int(n) for n in re.findall(r"#?(\d{3,5})", line.group(1)) if known_issues.get(int(n))), None)
+    if dup is None and not line and related:
+        dup = related[0]
     cls = "provider_limit" if failure["status"] == "error" else ("known_issue" if dup else "new_bug")
     return TriageVerdict(
         classification=cls,
