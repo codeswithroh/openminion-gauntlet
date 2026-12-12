@@ -48,6 +48,7 @@ CANNED = (
     "could not safely update the task conditions",
     "closure judgment unavailable",
     "couldn't provide a grounded",
+    '{"tool_calls":',
 )
 
 
@@ -192,13 +193,16 @@ def triage(
     step("investigate", f"Investigating on {target.label} ({target.model})")
     from openminion import Agent
 
+    # Gemini and Gemma tend to fill task_update.question_quote on a fresh request,
+    # which OpenMinion rejects with a canned "restate the task" reply (#927, fix PR #978).
+    ask_suffix = " Start a new task; this is not an answer to a clarification question."
     # No forced_tools: forcing a tool makes some models trip OpenMinion's task-update
     # check and return a canned "restate the current task" reply (#719).
     ask = (
         "Investigate this failed probe. Call get_probe_failure, then search_known_issues with "
         "two or three phrasings, and read_sdk_source if an SDK symbol is involved. "
         f"{hint} Finish with: classification, duplicate issue number if any, root cause, "
-        "and a draft title."
+        "and a draft title." + ask_suffix
     )
     notes_text = ""
     for attempt in range(2):

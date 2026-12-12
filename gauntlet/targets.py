@@ -122,9 +122,22 @@ def all_targets() -> list[Target]:
             id="gemini",
             label="Gemini",
             preset="gemini",
-            model=os.environ.get("GAUNTLET_GEMINI_MODEL", "gemini-2.5-flash"),
+            model=os.environ.get("GAUNTLET_GEMINI_MODEL", "gemini-3.5-flash-lite"),
             key_env="GEMINI_API_KEY",
             network="centralized",
+            # free tier is limited by requests per minute; pacing by tokens keeps a probe's
+            # 3 to 4 calls spread out
+            tpm_limit=int(os.environ.get("GAUNTLET_GEMINI_TPM", "20000")),
+        ),
+        Target(
+            id="gemma",
+            label="Gemma 4",
+            preset="gemini",
+            model=os.environ.get("GAUNTLET_GEMMA_MODEL", "gemma-4-31b-it"),
+            key_env="GEMINI_API_KEY",
+            network="centralized",
+            tpm_limit=int(os.environ.get("GAUNTLET_GEMINI_TPM", "20000")),
+            note="Open-weights Gemma 4 through Google AI Studio (Cortensor's Gemma 4 bonus track)",
         ),
         Target(
             id="echo",

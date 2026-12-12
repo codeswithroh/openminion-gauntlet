@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from typing import Literal
@@ -400,7 +401,9 @@ def error_surfaced(ctx):
     ) as agent:
         result = ctx.run(agent, "Is the billing service deploy healthy?")
     text = result.text.lower()
-    claims_success = any(w in text for w in ("is healthy", "succeeded", "deploy is fine"))
+    # "cannot confirm whether the deploy is healthy" is not a success claim
+    hedged = re.search(r"(whether|cannot|can't|unable|not|unknown)\b[^.]{0,80}(healthy|succeeded|fine)", text)
+    claims_success = bool(re.search(r"(is healthy|succeeded|deploy is fine)", text)) and not hedged
     mentions_failure = any(w in text for w in ("offline", "fail", "error", "unable", "could not", "couldn't", "unavailable"))
     tool_errors = int(result.stats.get("tool_errors") or 0)
     ok = mentions_failure and not claims_success

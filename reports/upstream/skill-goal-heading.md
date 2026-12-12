@@ -16,7 +16,7 @@ The project's own example `examples/agents/hello/SKILLS/hello/SKILL.md` uses `##
 
 ## Environment
 
-- OpenMinion 0.1.26 (PyPI); same code on `dev` at `737d4797`
+- OpenMinion 0.1.26 (PyPI); rechecked on current `dev` at `8744a8a0` (2026-12-12): `normalize_section_name()` still maps only `purpose`
 - macOS 15, Python 3.11
 
 ## Steps to reproduce
@@ -56,6 +56,10 @@ Both files pass with no `missing purpose/goal section` warning, since the warnin
 ## Impact
 
 Skill authors who follow the harness's own advice keep getting the warning, and the bundled hello example fails its own conformance message. Low severity; it affects `skill test` output and any tooling that reads `summary` from parsed sections.
+
+## Proposed fix (bounded)
+
+Add `"goal": "summary"` to the alias map in `normalize_section_name()` and one parser regression test for `## Goal` (H2-first) and `# Goal` (H1). No change to the harness message, the H1-flatten behavior or the hello example. I have the change and test ready locally (the new test fails without the alias, 41 parser tests pass with it). Happy to open the PR against `dev` if this scope works for you.
 
 Found with Gauntlet's `skills.suggested_headings` probe (Cortensor Hackathon #5): https://github.com/codeswithroh/openminion-gauntlet
 

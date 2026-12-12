@@ -2,7 +2,7 @@
 
 Gauntlet checks which OpenMinion building blocks work on a given model, and turns every failure into a classified, deduplicated bug report.
 
-It runs 34 probes across the 10 building blocks named in the Cortensor Hackathon #5 brief (execution, models, tools, permissions, sessions, memory, skills, tasks, delegation, diagnostics) against Cortensor Portal, Groq, Gemini or an offline echo model. When a probe fails, a triage agent built with the OpenMinion SDK reads the failure, searches the 350+ existing OpenMinion issues, reads SDK source, produces a typed verdict, has a reviewer subagent check it, and asks a human before saving a draft report.
+It runs 34 probes across the 10 building blocks named in the Cortensor Hackathon #5 brief (execution, models, tools, permissions, sessions, memory, skills, tasks, delegation, diagnostics) against Cortensor Portal, Groq (gpt-oss-20b, gpt-oss-120b, Qwen), Gemini 3.5 Flash-Lite, Gemma 4 31B or an offline echo model. When a probe fails, a triage agent built with the OpenMinion SDK reads the failure, searches the 350+ existing OpenMinion issues, reads SDK source, produces a typed verdict, has a reviewer subagent check it, and asks a human before saving a draft report.
 
 Built for [Cortensor Hackathon #5](https://dorahacks.io/hackathon/2418/detail) on OpenMinion `0.1.26`.
 
@@ -10,6 +10,21 @@ Built for [Cortensor Hackathon #5](https://dorahacks.io/hackathon/2418/detail) o
 
 - [Building Blocks Tested](BUILDING_BLOCKS_TESTED.md): generated from real runs
 - [What We Learned](WHAT_WE_LEARNED.md): product feedback for OpenMinion and Cortensor
+- [Upstream](UPSTREAM.md): the original bug we found, its issue and fix PR
+
+## Submission checklist (Cortensor Hackathon #5)
+
+| Requirement | Where |
+|---|---|
+| Public source and README with setup and run steps | this repo, [Quick start](#quick-start) |
+| Short explanation of the OpenMinion SDK workflow | [The workflow](#the-workflow), [OpenMinion SDK usage](#openminion-sdk-usage) |
+| One working example | `gauntlet run --target echo` (no key), live runs on the [snapshot](https://openminion-gauntlet.vercel.app/app) |
+| 1 to 5 minute demo video | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (video link added at submission) |
+| Building Blocks Tested note | [BUILDING_BLOCKS_TESTED.md](BUILDING_BLOCKS_TESTED.md) |
+| What We Learned note | [WHAT_WE_LEARNED.md](WHAT_WE_LEARNED.md) |
+| Tests | 42 offline tests plus the echo suite, run in [CI](.github/workflows/tests.yml) on Python 3.11 and 3.12 |
+| Gemma 4 testing | `gauntlet run --target gemma` (`gemma-4-31b-it`) |
+| Original bug, issue and fix PR | [UPSTREAM.md](UPSTREAM.md) |
 
 ## Quick start
 
