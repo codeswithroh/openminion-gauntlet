@@ -1,0 +1,59 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "",
+  "installCommand": "",
+  "framework": null,
+  "outputDirectory": "site",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/api/summary",
+      "destination": "/data/summary.json"
+    },
+    {
+      "source": "/api/runs",
+      "destination": "/data/runs.json"
+    },
+    {
+      "source": "/api/runs/:id",
+      "destination": "/data/runs/:id.json"
+    },
+    {
+      "source": "/api/findings",
+      "destination": "/data/summary.json"
+    },
+    {
+      "source": "/api/report.md",
+      "destination": "/data/report.md"
+    },
+    {
+      "source": "/api/drafts/:id",
+      "destination": "/data/drafts/:id.md"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/data/(.*).md",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}
