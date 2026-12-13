@@ -92,7 +92,7 @@
     const withRuns = targets.filter((t) => t.latest);
     const real = withRuns.find((t) => t.id === "cortensor-portal") || withRuns.find((t) => t.network !== "offline") || withRuns[0];
     const stats = {
-      probe_count: s?.probe_count ?? 34,
+      probe_count: s?.probe_count ?? 36,
       blocks: s?.blocks?.length ?? 10,
       known_issue_count: s?.known_issue_count ?? 352,
       runs: s?.runs?.length ?? 0,
@@ -256,12 +256,12 @@
       <text x="60" y="66" text-anchor="middle" font-size="22" font-weight="800" fill="#14151a">${pct == null ? "–" : pct + "%"}</text></svg>`;
   }
   function buildRings(targets) {
-    const pick = ["cortensor-portal", "groq"].map((id) => targets.find((t) => t.id === id)).filter(Boolean);
+    const pick = ["cortensor-portal", "groq", "gemini", "gemma"].map((id) => targets.find((t) => t.id === id)).filter(Boolean);
     const el = $("#rings");
     el.innerHTML = (pick.length ? pick : [{ label: "Cortensor Portal", model: "oss-20b" }, { label: "Groq", model: "openai/gpt-oss-20b" }]).map((t, i) => {
       const L = t.latest;
       const sub = L ? `${L.counts.pass || 0} pass · ${L.counts.fail || 0} fail · ${L.counts.error || 0} error` : "waiting for a key";
-      return `<div class="ring-card spotlight">${ring(L ? L.pass_rate : null, i ? "#a855f7" : "#4f46e5")}<h4>${esc(t.label)}</h4><div class="rm">${esc(t.model)}</div><div class="rs">${esc(sub)}</div></div>`;
+      return `<div class="ring-card spotlight">${ring(L ? L.pass_rate : null, ["#4f46e5", "#a855f7", "#0ea5e9", "#f59e0b"][i % 4])}<h4>${esc(t.label)}</h4><div class="rm">${esc(t.model)}</div><div class="rs">${esc(sub)}</div></div>`;
     }).join("");
     const fire = () => $$("circle.val", el).forEach((c) => c.setAttribute("stroke-dasharray", c.dataset.to));
     if (el.classList.contains("in")) setTimeout(fire, 100); else el.addEventListener("reveal", () => setTimeout(fire, 150), { once: true });

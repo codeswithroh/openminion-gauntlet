@@ -170,7 +170,11 @@ async function refresh() {
   const s = state.summary;
   const withRuns = s.targets.filter((t) => t.latest);
   if (!state.focus || !s.targets.find((t) => t.id === state.focus && t.latest)) {
-    state.focus = (withRuns.find((t) => t.network === "cortensor") || withRuns.find((t) => t.network !== "offline") || withRuns[0] || {}).id || null;
+    // Prefer Cortensor; otherwise the model run with the fewest quota errors, so the
+    // first screen shows SDK results rather than free-tier limits.
+    const done = (t) => (t.latest.counts.pass || 0) + (t.latest.counts.fail || 0);
+    const models = withRuns.filter((t) => t.network !== "offline").sort((a, b) => done(b) - done(a));
+    state.focus = (withRuns.find((t) => t.network === "cortensor") || models[0] || withRuns[0] || {}).id || null;
   }
   const select = $("#run-target");
   const current = select.value;

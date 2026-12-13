@@ -2,7 +2,7 @@
 
 Gauntlet checks which OpenMinion building blocks work on a given model, and turns every failure into a classified, deduplicated bug report.
 
-It runs 34 probes across the 10 building blocks named in the Cortensor Hackathon #5 brief (execution, models, tools, permissions, sessions, memory, skills, tasks, delegation, diagnostics) against Cortensor Portal, Groq (gpt-oss-20b, gpt-oss-120b, Qwen), Gemini 3.5 Flash-Lite, Gemma 4 31B or an offline echo model. When a probe fails, a triage agent built with the OpenMinion SDK reads the failure, searches the 350+ existing OpenMinion issues, reads SDK source, produces a typed verdict, has a reviewer subagent check it, and asks a human before saving a draft report.
+It runs 36 probes across the 10 building blocks named in the Cortensor Hackathon #5 brief (execution, models, tools, permissions, sessions, memory, skills, tasks, delegation, diagnostics) against Cortensor Portal, Groq (gpt-oss-20b, gpt-oss-120b, Qwen), Gemini 3.5 Flash-Lite, Gemma 4 31B or an offline echo model. When a probe fails, a triage agent built with the OpenMinion SDK reads the failure, searches the 350+ existing OpenMinion issues, reads SDK source, produces a typed verdict, has a reviewer subagent check it, and asks a human before saving a draft report.
 
 Built for [Cortensor Hackathon #5](https://dorahacks.io/hackathon/2418/detail) on OpenMinion `0.1.26`.
 
@@ -22,9 +22,9 @@ Built for [Cortensor Hackathon #5](https://dorahacks.io/hackathon/2418/detail) o
 | 1 to 5 minute demo video | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (video link added at submission) |
 | Building Blocks Tested note | [BUILDING_BLOCKS_TESTED.md](BUILDING_BLOCKS_TESTED.md) |
 | What We Learned note | [WHAT_WE_LEARNED.md](WHAT_WE_LEARNED.md) |
-| Tests | 42 offline tests plus the echo suite, run in [CI](.github/workflows/tests.yml) on Python 3.11 and 3.12 |
+| Tests | 43 offline tests plus the echo suite, run in [CI](.github/workflows/tests.yml) on Python 3.11 and 3.12 |
 | Gemma 4 testing | `gauntlet run --target gemma` (`gemma-4-31b-it`) |
-| Original bug, issue and fix PR | [UPSTREAM.md](UPSTREAM.md) |
+| Original bugs, issues and fix PRs | two found; [UPSTREAM.md](UPSTREAM.md) |
 
 ## Quick start
 
@@ -70,7 +70,7 @@ pytest -q                      # offline tests, includes the echo suite
 
 ```
 gauntlet run ─► worker process per target (own OPENMINION_HOME)
-                 └─ 34 probes, each an OpenMinion Agent / APIRuntime call with a checkable side effect
+                 └─ 36 probes, each an OpenMinion Agent / APIRuntime call with a checkable side effect
                  └─ results, latency, tokens, request ids ─► SQLite
 
 gauntlet triage ─► investigator Agent  (tools: get_probe_failure, search_known_issues, read_sdk_source;
@@ -141,7 +141,7 @@ A plain `Agent()` with no tools sends OpenMinion's full entry router on its firs
 ```
 gauntlet/
   targets.py        target list, isolated OpenMinion homes, .env loading
-  probes/           34 probes: core.py (execution, models, tools),
+  probes/           36 probes: core.py (execution, models, tools),
                     control.py (permissions, sessions, delegation),
                     platform.py (memory, skills, tasks, diagnostics)
   worker.py         runs one target's probes in its own process

@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gauntlet · Will your OpenMinion agent hold up on Cortensor?</title>
-  <meta name="description" content="34 checks across the 10 OpenMinion building blocks, run on Cortensor Portal, Groq or Gemini. Every failure gets triaged by an agent that finds the matching GitHub issue or drafts a new one." />
+  <meta name="description" content="36 checks across the 10 OpenMinion building blocks, run on Cortensor Portal, Groq, Gemini or Gemma 4. Every failure gets triaged by an agent that finds the matching GitHub issue or drafts a new one." />
   <meta property="og:title" content="Gauntlet · Will your OpenMinion agent hold up on Cortensor?" />
-  <meta property="og:description" content="34 checks, 10 building blocks, one command. Built on the OpenMinion 0.1 SDK for Cortensor Hackathon #5." />
+  <meta property="og:description" content="36 checks, 10 building blocks, one command. Built on the OpenMinion 0.1 SDK for Cortensor Hackathon #5." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2314151a'/><path d='M9 17l5 5 9-12' stroke='%23fff' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
   <link rel="stylesheet" href="/static/styles.css" />
   <link rel="stylesheet" href="/static/landing.css" />
@@ -39,13 +39,13 @@
       <div class="hero-copy">
         <a class="pill reveal" href="https://dorahacks.io/hackathon/2418/detail" target="_blank" rel="noopener"><span class="dot-live"></span>Cortensor Hackathon #5 · OpenMinion 0.1 SDK</a>
         <h1 class="reveal">Your agent passed on your laptop.<br /><span class="muted-h">Will it pass on</span> <span class="rotator" id="rotator" aria-live="polite">Cortensor?</span></h1>
-        <p class="lede reveal">Gauntlet runs <strong data-count="probe_count">34</strong> checks against every OpenMinion building block on the model you plan to ship with. When one fails, an agent reads the evidence, finds the matching GitHub issue or drafts a new one, and asks you before it saves anything.</p>
+        <p class="lede reveal">Gauntlet runs <strong data-count="probe_count">36</strong> checks against every OpenMinion building block on the model you plan to ship with. When one fails, an agent reads the evidence, finds the matching GitHub issue or drafts a new one, and asks you before it saves anything.</p>
         <div class="cta reveal">
           <a class="btn primary big magnetic" href="/app">Open the dashboard <span class="arrow">→</span></a>
           <a class="btn big ghost" href="#run"><span class="play">▶</span> Watch a run</a>
         </div>
         <dl class="hero-stats reveal">
-          <div><dt>checks</dt><dd data-count="probe_count">34</dd></div>
+          <div><dt>checks</dt><dd data-count="probe_count">36</dd></div>
           <div><dt>building blocks</dt><dd data-count="blocks">10</dd></div>
           <div><dt>GitHub issues indexed</dt><dd data-count="known_issue_count">352</dd></div>
           <div><dt>runs recorded</dt><dd data-count="runs">0</dd></div>
@@ -134,9 +134,9 @@
   <section class="section soft" id="compare">
     <div class="wrap compare-grid">
       <div class="reveal">
-        <span class="kicker">Same model, two networks</span>
+        <span class="kicker">Same checks, every model</span>
         <h2>Cortensor Portal and Groq both serve gpt-oss-20b.</h2>
-        <p class="p-lg">So when a check passes on one and fails on the other, the model isn't the cause. It's the network, the provider adapter, or the limits around them. Gauntlet puts the two side by side, probe by probe.</p>
+        <p class="p-lg">So when a check passes on one and fails on the other, the model isn't the cause. It's the network, the adapter or the limits around them. Gemini and Gemma 4 run the same 36 checks, which is how Gauntlet caught Gemma's reasoning leaking into answers.</p>
         <a class="btn primary magnetic" href="/app#/compare">Open the comparison <span class="arrow">→</span></a>
       </div>
       <div class="rings reveal" id="rings"></div>

@@ -75,14 +75,35 @@ A first version of two of these probes reported **pass** on Groq: the run raised
 - Fix: one alias line plus a regression test; drafts in [reports/upstream/skill-goal-heading.md](reports/upstream/skill-goal-heading.md)
 - Related parser behavior: any `##` after a `# Title` is flattened into the title section, so `## Purpose` under a title also counts as missing. That part is deliberate (`test_mixed_h1_then_h2_emits_flatten_warning`) but surprising; the warning could say "use `#` headings, or drop the title".
 
-## 8. Smaller things
+## 8. Original bug: Gemma 4 reasoning leaks into `result.text`
+
+Gemma 4 (`gemma-4-31b-it`) on Google AI Studio's OpenAI-compatible endpoint puts its reasoning inline: `"<thought>The user wants me to say ok…</thought>ok"`, flagged with `extra_content.google.thought`. OpenMinion strips `<think>…</think>` (MiniMax, Qwen) through `_VISIBLE_THINK_BLOCK_RE` in `modules/llm/providers/message_payloads.py`, but the pattern does not match `thought`. The reasoning becomes the answer.
+
+- Seen in 8 of 36 probes on Gemma 4. `models.reasoning_hidden` isolates it: it fails on Gemma 4 and passes on Gemini (one Gemini attempt instead hit the #927 canned reply described below).
+- Fix: match `think|thought` with a closing tag that must match the opening one, and keep the body as a thinking block. One provider test uses the recorded Gemma response shape. Drafts are in [reports/upstream/gemma-thought-blocks.md](reports/upstream/gemma-thought-blocks.md).
+
+## 9. Gemini and Gemma 4 on OpenMinion 0.1.26
+
+| | Gemini 3.5 Flash-Lite | Gemma 4 31B |
+|---|---|---|
+| Probes passed | 24 of 36 | 25 of 36 |
+| Mean probe time | 4.8 s | 152 s (max 628 s) |
+| Notes | per-minute request limit; pace probes | about 13 s per call with thinking; needs a 480 s turn deadline |
+
+- **Gemini answers tool calls as text.** With `tool_choice: "auto"`, Gemini 3.5 Flash-Lite often returns `` ```json {"tool_calls": [...]} ``` `` in `message.content` and no native `tool_calls`. OpenMinion's structured-envelope fallback parses it, so the tools still run.
+- **A non-idempotent tool ran twice.** In one such reply, Gemini listed `create_ticket` twice: once bare, and once with the `task_update` sidecar. OpenMinion asked for approval twice, and with both approved it created two tickets. Nothing collapses identical calls in one reply, even for a tool that is not `idempotent=True` (`permissions.write_allowed_once`, trace in the Gemini run). A caller who approves "the ticket" once in their head gets two.
+- **A handoff ran, then its answer was dropped.** With `Handoff(target=researcher)` approved, the researcher's tool ran, which the probe records. The coordinator's final reply restated the answer without the code the researcher was told to include. On Gemini the handoff result is paraphrased, not passed through (`delegation.handoff_allowed`).
+- **The task-update rejection is the most common failure on Gemini.** "I could not safely update the task conditions" replaced the answer in `sessions.continuity` and `delegation.handoff_denied`. It also hit Gauntlet's own triage agents on about half their turns. The cause is [#927](https://github.com/openminion/openminion/issues/927): the entry schema offers `question_quote` with no clarification pending, and Gemini fills it. Fix PR [#978](https://github.com/openminion/openminion/pull/978) is open. Gauntlet now tags every failure caused by a runtime fallback with its issue.
+- **Model availability.** New Google AI Studio keys can no longer call `gemini-2.5-flash`. The 3.5 and Gemma 4 models work.
+
+## 10. Smaller things
 
 - **Cancellation** raises a bare `RuntimeError("Turn cancelled.")` (`modules/runtime/sync.py`), not a typed exception. `execution.cancel` passes on timing, but callers can't tell a cancel from any other runtime failure without matching the message. Known as [#952](https://github.com/openminion/openminion/issues/952).
 - **Provider org IDs leak** into `ProviderError` messages (`org_...` from Groq). Gauntlet redacts them before storing or publishing. Known as [#1020](https://github.com/openminion/openminion/issues/1020).
 - **Unicode in canaries.** gpt-oss writes `ENG‑230658` with a non-breaking hyphen (U+2011). `tools.model_choice` failed on Groq even though the model called the right tool. Probe authors should normalize dashes before comparing; Gauntlet's `seen()` does.
 - **Rate limits inside `APIRuntime` turns** come back as a `TurnError(code="turn_failed")` whose message starts with `RATE_LIMITED`, not as a structured code. Gauntlet reads the prefix so these count as provider errors, not SDK failures.
 
-## 9. What worked well
+## 11. What worked well
 
 - **Approval callbacks** are simple and reliable: `approval_callback(tool_name, args, approval_id) -> bool` gates bare `@tool` writes, and the permission probes confirm a denied tool body never runs.
 - **Isolation by home directory** (`OPENMINION_HOME` per target, `openminion setup --no-chat`) made four providers coexist on one machine without config bleed. Keys stay in the environment; the setup stores only the env var name.
@@ -90,6 +111,6 @@ A first version of two of these probes reported **pass** on Groq: the run raised
 - **`APIRuntime.submit_turn().stream()`** chunks are versioned (`openminion.turn-stream.v1`) and strictly ordered, which made the task probes straightforward.
 - **`subagent()` and `Handoff`** compose cleanly; the triage reviewer is a three-line subagent.
 
-## 10. Cortensor
+## 12. Cortensor
 
 Cortensor Portal serves the same gpt-oss-20b weights as Groq, so Gauntlet's Compare page can separate "the model can't do this" from "the network or adapter can't do this". The `cortensor-portal` target is configured and waiting for a key (the Discord invite on the hackathon page was broken when we tried; we have asked for a working link). OpenMinion's `cortensor-portal` preset (`modules/llm/setup_catalog.py`) is an OpenAI-compatible adapter with an explicit 480 s request timeout (the Groq preset sets none and uses the default), so the timing probes (`execution.turn_deadline`, `execution.cancel`) and the error-handling probes are where we expect the two to differ first.

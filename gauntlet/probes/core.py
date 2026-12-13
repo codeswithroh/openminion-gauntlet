@@ -248,6 +248,28 @@ def clean_text(ctx):
 
 
 @probe(
+    "models.reasoning_hidden",
+    block="models",
+    title="Model reasoning stays out of result.text",
+    expect="no <think> or <thought> block in result.text; reasoning-capable models still answer",
+)
+def reasoning_hidden(ctx):
+    token = canary("RSN")
+    with ctx.agent(session_id=ctx.session()) as agent:
+        result = ctx.run(agent, f"Think it through, then reply with exactly {token}.")
+    leaked = re.search(r"<(think|thought)\b", result.text, re.IGNORECASE)
+    return ctx.check(
+        not leaked and seen(token, result.text),
+        f"Reasoning leaked as <{leaked.group(1)}> in result.text" if leaked else (
+            "Answer clean" if seen(token, result.text) else "Answer missing the token"
+        ),
+        expected=f"text containing {token}, no <think>/<thought> block",
+        actual=snippet(result.text, 200),
+        leaked_tag=leaked.group(1) if leaked else None,
+    )
+
+
+@probe(
     "models.token_accounting",
     block="models",
     title="Token usage is reported for a real model call",

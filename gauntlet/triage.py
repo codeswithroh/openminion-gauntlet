@@ -321,11 +321,13 @@ def triage(
             "Verdict:\n" + verdict.model_dump_json(indent=1)
             + "\n\nEvidence:\n" + json.dumps({"expected": failure.get("expected"), "actual": failure.get("actual"), "detail": failure.get("detail")}, default=str)
         )
-        for attempt in range(2):
+        for attempt in range(3):
             review_text = run_paced(reviewer, review_prompt, session_id=f"{session}-review-{attempt}").text.strip()
             if not _canned(review_text):
                 break
             step("review", "OpenMinion returned a canned reply; retrying in a new session")
+        else:
+            review_text = "UNAVAILABLE: OpenMinion replaced the reviewer's answer with a canned reply three times (#927)."
     step("review", review_text[:400])
 
     report_md = render_report(failure, verdict, review_text)
