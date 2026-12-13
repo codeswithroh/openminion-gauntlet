@@ -174,3 +174,10 @@ def test_publish_writes_static_snapshot(tmp_store, tmp_path):
     run = (out / "data" / "runs" / "r1.json").read_text()
     assert "org_01kmpbm" not in run
     assert "GAUNTLET_STATIC" in (out / "app.html").read_text()
+
+
+def test_runtime_fallback_names_the_issue():
+    from gauntlet.probes.base import runtime_fallback
+
+    assert runtime_fallback("openminion: I could not safely update the task conditions.") == ("task-update rejection", "#927")
+    assert runtime_fallback("a normal answer") is None

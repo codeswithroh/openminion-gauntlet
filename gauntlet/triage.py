@@ -248,12 +248,12 @@ def triage(
         summary: str,
         area: str,
         repro_steps: list[str],
+        impact: str,
         duplicate_of: int = 0,
         expected: str = "",
         actual: str = "",
-        impact: str = "",
     ) -> str:
-        """Record the triage verdict. classification is one of known_issue, new_bug, provider_limit, flaky, expected. duplicate_of is the existing issue number for known_issue, else 0."""
+        """Record the triage verdict. classification is one of known_issue, new_bug, provider_limit, flaky, expected. duplicate_of is the existing issue number for known_issue, else 0. impact is one sentence on who is affected and how."""
         try:
             verdict_obj = TriageVerdict(
                 classification=classification.strip().lower(),
@@ -275,8 +275,11 @@ def triage(
         config_path=config_path,
         name="gauntlet-classifier",
         instructions=(
-            "You turn bug-triage notes into a verdict. Call submit_verdict exactly once with "
-            "fields taken only from the notes and the failure record, then reply 'done'."
+            "You turn bug-triage notes into a verdict. The failure record comes from a Gauntlet probe: "
+            "the probe is the test and the OpenMinion SDK is the code under test, so describe what the SDK "
+            "does wrong, not the probe, unless the notes show the probe itself is wrong. Call "
+            "submit_verdict exactly once with fields taken only from the notes and the failure record, "
+            "then reply 'done'."
         ),
         tools=[submit_verdict],
         session_id=session + "-classify",
@@ -307,16 +310,22 @@ def triage(
             name="gauntlet-reviewer",
             instructions=(
                 "You review bug triage. Check that the classification and any duplicate number "
-                "are supported by the evidence. Reply 'APPROVE: <one sentence>' or "
+                "are supported by the evidence, and that the summary blames the OpenMinion SDK behavior "
+                "the probe observed, not the probe. Reply 'APPROVE: <one sentence>' or "
                 "'REVISE: <one sentence on what is wrong>'."
             ),
             tools=[lean_tool()],
             timeout_seconds=180,
         )
-        review_text = run_paced(reviewer, 
+        review_prompt = (
             "Verdict:\n" + verdict.model_dump_json(indent=1)
             + "\n\nEvidence:\n" + json.dumps({"expected": failure.get("expected"), "actual": failure.get("actual"), "detail": failure.get("detail")}, default=str)
-        ).text.strip()
+        )
+        for attempt in range(2):
+            review_text = run_paced(reviewer, review_prompt, session_id=f"{session}-review-{attempt}").text.strip()
+            if not _canned(review_text):
+                break
+            step("review", "OpenMinion returned a canned reply; retrying in a new session")
     step("review", review_text[:400])
 
     report_md = render_report(failure, verdict, review_text)
@@ -349,26 +358,35 @@ def triage(
             saved["path"] = str(path.relative_to(ROOT))
             return f"saved {saved['path']}"
 
+        decisions: list[bool] = []
+
         def gate(tool_name: str, args: dict, approval_id: str) -> bool:
             if tool_name != "save_bug_draft":
                 return False
-            return bool(approval and approval(tool_name, {"title": verdict.title, "finding_id": finding_id}, approval_id))
+            ok = bool(approval and approval(tool_name, {"title": verdict.title, "finding_id": finding_id}, approval_id))
+            decisions.append(ok)
+            return ok
 
-        with Agent(
-            config_path=config_path,
-            name="gauntlet-publisher",
-            instructions="Save the reviewed draft by calling save_bug_draft with its title.",
-            tools=[save_bug_draft],
-            forced_tools=["save_bug_draft"],
-            session_id=session + "-publish",
-        ) as publisher:
-            run_paced(publisher, f"Save the draft titled: {verdict.title}", approval_callback=gate, timeout_seconds=180)
-        store.update_finding(
-            finding_id,
-            approval="approved" if saved else "denied",
-            draft_path=saved.get("path"),
-        )
-        step("approve", f"Draft saved to {saved['path']}" if saved else "Draft not saved (denied)")
+        for attempt in range(2):
+            with Agent(
+                config_path=config_path,
+                name="gauntlet-publisher",
+                instructions="Save the reviewed draft by calling save_bug_draft with its title.",
+                tools=[save_bug_draft],
+                session_id=f"{session}-publish-{attempt}",
+            ) as publisher:
+                reply = run_paced(publisher, f"Save the draft titled: {verdict.title}", approval_callback=gate, timeout_seconds=180).text
+            if decisions:
+                break
+            step("approve", f"The publisher never asked for approval ({reply[:80]!r}); retrying in a new session")
+        if saved:
+            state, note = "approved", f"Draft saved to {saved['path']}"
+        elif decisions:
+            state, note = "denied", "Draft not saved (denied)"
+        else:
+            state, note = "pending", "Draft not saved: the publisher agent never asked for approval"
+        store.update_finding(finding_id, approval=state, draft_path=saved.get("path"))
+        step("approve", note)
     step("done", f"{verdict.classification}" + (f" of #{verdict.duplicate_of}" if verdict.duplicate_of else ""))
     return finding_id
 

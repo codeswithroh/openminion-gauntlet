@@ -145,8 +145,14 @@ def suggested_headings(ctx):
     return ctx.check(
         not bad,
         "Both headings accepted" if not bad else f"'## {next(iter(bad))}' still reported missing: {bad[next(iter(bad))][0]}",
-        expected="no 'missing purpose/goal section' warning for ## Purpose or ## Goal",
-        actual="; ".join(f"## {h}: {w or 'ok'}" for h, w in results.items()),
+        expected=(
+            "`openminion skill test` gives no 'missing purpose/goal section' warning for a skill whose "
+            "purpose heading is `## Goal`, since that warning itself recommends `## Goal`"
+        ),
+        actual="; ".join(
+            f"separate skill using `## {h}`: {'warned ' + repr(w) if w else 'no warning'}" for h, w in results.items()
+        )
+        + ". The SDK's skill parser (normalize_section_name) is the code under test.",
         results=results,
     )
 

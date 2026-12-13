@@ -230,6 +230,22 @@ def snippet(text: Any, limit: int = 280) -> str:
     return value if len(value) <= limit else value[: limit - 1] + "…"
 
 
+RUNTIME_FALLBACKS = (
+    ("could not safely update the task conditions", "task-update rejection", "#927"),
+    ("closure judgment unavailable", "closure judge failure", "#1021"),
+    ("couldn't provide a grounded", "freshness guard", "#726"),
+)
+
+
+def runtime_fallback(text: str) -> tuple[str, str] | None:
+    """Name the OpenMinion fallback that replaced a model's answer, if any."""
+    low = (text or "").lower()
+    for phrase, name, issues in RUNTIME_FALLBACKS:
+        if phrase in low:
+            return name, issues
+    return None
+
+
 def execute(spec: ProbeSpec, ctx: ProbeContext) -> dict[str, Any]:
     """Run one probe and return a JSON-safe record."""
     from openminion import ProviderError, TurnTimeoutError
@@ -265,6 +281,11 @@ def execute(spec: ProbeSpec, ctx: ProbeContext) -> dict[str, Any]:
                 actual=f"{type(exc).__name__}: {snippet(exc, 400)}",
                 evidence={"traceback": traceback.format_exc()[-3000:]},
             )
+    fallback = runtime_fallback(f"{outcome.actual} {outcome.detail}")
+    if outcome.status == "fail" and fallback:
+        name, issues = fallback
+        outcome.detail = f"{outcome.detail} (OpenMinion replaced the answer: {name}, {issues})"
+        outcome.evidence = {**(outcome.evidence or {}), "runtime_fallback": name}
     elapsed = round((time.perf_counter() - started) * 1000)
     return {
         "probe_id": spec.id,

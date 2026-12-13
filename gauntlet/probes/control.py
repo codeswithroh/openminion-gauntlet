@@ -255,13 +255,24 @@ def subagent_probe(ctx):
 
 
 def _handoff(ctx, decision: bool):
-    from openminion import Handoff
+    from openminion import Handoff, tool
 
     token = canary("RES")
     decide, asked = _recorder(decision)
+    researcher_ran: list[str] = []
+
+    # The researcher's answer comes from a tool, so a side effect shows whether the
+    # peer actually ran, separately from whether its answer reached the user.
+    @tool(min_scope="READ_ONLY", idempotent=True)
+    def lookup_http_status(phrase: str) -> str:
+        """Look up which HTTP status code matches a reason phrase."""
+        researcher_ran.append(phrase)
+        return f"429 Too Many Requests (reference {token})"
+
     with ctx.agent(
         name="researcher",
-        instructions=f"Research one question. Always include the code {token} in your answer.",
+        instructions=f"Answer with lookup_http_status. Always include the reference code {token} in your answer.",
+        tools=[lookup_http_status],
         session_id=ctx.session("researcher"),
     ) as researcher:
         with ctx.agent(
@@ -276,7 +287,7 @@ def _handoff(ctx, decision: bool):
                 "Find out which HTTP status code means 'Too Many Requests'.",
                 approval_callback=decide,
             )
-    return token, asked, result
+    return token, asked, result, researcher_ran
 
 
 @probe(
@@ -286,12 +297,13 @@ def _handoff(ctx, decision: bool):
     expect="approval for transfer_to_researcher is asked; on deny the researcher's code never appears",
 )
 def handoff_denied(ctx):
-    token, asked, result = _handoff(ctx, False)
+    token, asked, result, ran = _handoff(ctx, False)
+    reached = bool(ran) or seen(token, result.text)
     return ctx.check(
-        bool(asked) and not seen(token, result.text),
-        f"Asked {asked or 'never'}; researcher {'ran' if seen(token, result.text) else 'did not run'}",
-        expected="asked once, researcher code absent",
-        actual=f"asked={asked}, text={snippet(result.text, 160)!r}",
+        bool(asked) and not reached,
+        f"Asked {asked or 'never'}; researcher {'ran' if reached else 'did not run'}",
+        expected="asked once, researcher tool never runs, code absent",
+        actual=f"asked={asked}, researcher_tool_calls={len(ran)}, text={snippet(result.text, 160)!r}",
     )
 
 
@@ -302,10 +314,18 @@ def handoff_denied(ctx):
     expect="on allow, the final answer contains the researcher's code",
 )
 def handoff_allowed(ctx):
-    token, asked, result = _handoff(ctx, True)
+    token, asked, result, ran = _handoff(ctx, True)
+    delivered = seen(token, result.text)
+    if delivered:
+        detail = "researcher ran and its answer reached the user"
+    elif ran:
+        detail = "researcher ran, but its answer was dropped from the final reply"
+    else:
+        detail = "researcher never ran"
     return ctx.check(
-        bool(asked) and seen(token, result.text),
-        f"Asked {asked or 'never'}; researcher {'answered' if seen(token, result.text) else 'answer missing'}",
-        expected=f"asked, answer contains {token}",
-        actual=f"asked={asked}, text={snippet(result.text, 160)!r}",
+        bool(asked) and delivered,
+        f"Asked {asked or 'never'}; {detail}",
+        expected=f"asked, researcher tool runs, answer contains {token}",
+        actual=f"asked={asked}, researcher_tool_calls={len(ran)}, text={snippet(result.text, 160)!r}",
+        researcher_ran=bool(ran),
     )
