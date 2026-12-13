@@ -100,9 +100,9 @@ def test_fallback_marks_provider_errors():
 
 
 def test_redact_masks_org_ids():
-    text = "Rate limit reached for model `x` in organization `org_01kmpbm115ebcvsg08ggpkkt3b`"
+    text = "Rate limit reached for model `x` in organization `org_01testtesttesttesttest00`"
     out = redact(text)
-    assert "org_01kmpbm" not in out and "org_<redacted>" in out
+    assert "org_01testtest" not in out and "org_<redacted>" in out
 
 
 def test_redact_masks_google_keys():
@@ -159,7 +159,7 @@ def test_publish_writes_static_snapshot(tmp_store, tmp_path):
             "title": "t",
             "expect": "e",
             "status": "error",
-            "detail": "RATE_LIMITED in organization `org_01kmpbm115ebcvsg08ggpkkt3b`",
+            "detail": "RATE_LIMITED in organization `org_01testtesttesttesttest00`",
             "telemetry": {"tokens": 1},
             "evidence": {},
             "related_issues": [],
@@ -172,7 +172,7 @@ def test_publish_writes_static_snapshot(tmp_store, tmp_path):
     summary = json.loads((out / "data" / "summary.json").read_text())
     assert summary["static"] is True
     run = (out / "data" / "runs" / "r1.json").read_text()
-    assert "org_01kmpbm" not in run
+    assert "org_01testtest" not in run
     assert "GAUNTLET_STATIC" in (out / "app.html").read_text()
 
 
