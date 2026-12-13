@@ -201,7 +201,7 @@ const PAGES = { overview: viewOverview, runs: viewRuns, probes: viewProbes, comp
 const TITLES = { overview: "Overview", runs: "Runs", probes: "Probes", compare: "Compare providers", findings: "Findings", report: "Building Blocks Tested" };
 
 async function route() {
-  const page = (location.hash.replace(/^#\//, "").split("/")[0]) || "overview";
+  const page = (location.hash.replace(/^#\//, "").split(/[/?]/)[0]) || "overview";
   state.page = PAGES[page] ? page : "overview";
   document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("active", a.dataset.page === state.page));
   $("#title").textContent = TITLES[state.page];

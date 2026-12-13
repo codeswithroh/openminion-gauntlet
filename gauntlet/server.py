@@ -23,12 +23,15 @@ app = FastAPI(title="Gauntlet", docs_url="/api/docs")
 # ----------------------------------------------------------------- pages
 @app.get("/", include_in_schema=False)
 def landing():
-    return FileResponse(WEB / "landing.html")
+    return FileResponse(WEB / "landing.html", headers=NO_CACHE)
+
+
+NO_CACHE = {"Cache-Control": "no-cache"}
 
 
 @app.get("/app", include_in_schema=False)
 def dashboard():
-    return FileResponse(WEB / "app.html")
+    return FileResponse(WEB / "app.html", headers=NO_CACHE)
 
 
 @app.get("/static/{name}", include_in_schema=False)
@@ -36,7 +39,8 @@ def static(name: str):
     path = (WEB / name).resolve()
     if path.parent != WEB.resolve() or not path.exists():
         raise HTTPException(404)
-    return FileResponse(path)
+    # local dev server: always serve the file on disk
+    return FileResponse(path, headers=NO_CACHE)
 
 
 # ------------------------------------------------------------------- api
