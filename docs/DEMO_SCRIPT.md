@@ -1,24 +1,43 @@
-# Demo video script (about 3 minutes)
+# Demo video script
 
-Record at 1440×900. Terminal on the left half, browser on the right half for the first minute, then the browser full screen.
+About 2:45 after the edit. Record one talking-head take of the lines below; the screen recordings, animation, captions and sound are added in the edit. The cued version (what appears on screen under each line) is in the editing project, not here.
 
-1. **0:00 hook (12s).** Landing page hero, rotator running.
-   "A plain OpenMinion agent asked to say OK sends 44,797 bytes to the model. On Groq's free tier, that fails before the model reads a word. Gauntlet finds things like that, on the model you plan to ship with."
+## Lines
 
-2. **0:12 one command (35s).** Terminal: `gauntlet run --target echo` (ten seconds, no key). Then `gauntlet run --target groq --probes models,tools` already running in a second pane.
-   "36 probes, one per contract in the ten OpenMinion building blocks. None of them grade prose. A probe passes on a canary token only a tool knows, a counter inside a function, the type an argument arrived as, or a stopwatch."
+Hi, I'm Rohit. Introducing Gauntlet.
+It's a test suite for the OpenMinion SDK that runs on the model you actually plan to ship with, and when a test fails, an agent tells you whether you just found a new bug.
+Here's the thing that made me build it.
+I made an OpenMinion agent with no tools of my own and asked it to say OK.
+The SDK still attached eight built-in tool schemas, so the request was almost forty-five thousand bytes, and Groq's free tier rejected it before the model read a word.
+It worked on my laptop, and nothing in my tests told me it would break on the provider.
+So that's the gap Gauntlet fills.
+There are thirty-six probes, one per contract, across all ten OpenMinion building blocks, from tools and permissions to memory, skills and delegation.
+None of them ask a model to grade prose.
+A probe passes on something it can measure: a canary token only a tool knows, a counter inside the tool function, the Python type an argument arrived as, or a stopwatch.
+And because every check is mechanical, the same suite runs on any model.
+I ran it on Groq, Gemini and Gemma 4, and this heatmap is every building block against every model.
+Here's a failure that surprised me.
+openminion skill test tells you to add a Goal section, and when you add one, it still says the Goal section is missing.
+So is that new, or did someone already file it? That's the triage agent's job.
+Four OpenMinion agents run in a row.
+The investigator reads the evidence and searches three hundred fifty-two OpenMinion issues offline, the classifier returns a typed verdict, and a reviewer subagent checks it.
+The last one wants to call save_bug_draft, which is a write tool, so OpenMinion's approval callback stops and asks me first.
+I allow it once, and the draft lands in reports slash drafts.
+And when a failure isn't new, it says so: a misspelled forced tool name gets silently dropped, and the agent matched it to issue eleven-oh-four instead of writing a duplicate.
+Across the whole suite it found two SDK bugs nobody had reported, and I wrote a fix and a test for each.
+The last piece is comparing providers.
+Pick two targets and you get every probe where they split, block by block.
+Put Cortensor Portal next to Groq, both serving gpt-oss-20b, and any split comes from the network or the adapter, not the weights.
+It's open source, the offline suite runs in about ten seconds with no key, and the dashboard is live right now.
+Run it on your model before you ship.
 
-3. **0:47 the dashboard (40s).** `/app` Overview: pass-rate ring, block × target heatmap, probe-time bars. Click a red cell, open the run drawer, open `models.structured_output`.
-   "Expected a validated Pydantic object. Got a markdown table. Here are the expected value, the actual value, tokens, LLM calls and the request ID."
+## Recording tips
 
-4. **1:27 triage (45s).** Press **Triage with agent**. The steps fill in: investigator (searches 352 OpenMinion issues, reads SDK source), typed verdict, reviewer subagent. The publisher pauses.
-   "The last agent wants to save a bug report. That's a write tool, so OpenMinion stops and asks me." Click **Allow once**. Open Findings, show the draft.
-
-5. **2:12 compare (20s).** Compare page, Cortensor Portal vs Groq. Both serve gpt-oss-20b.
-   "Same weights on both sides. When a probe splits, the model isn't the cause."
-
-6. **2:32 the original bug (18s).** Terminal: `openminion skill test` on a skill with `## Goal`, the warning that asks for `## Goal`, then the one-line fix and its test.
-   "`skill test` asks for a Goal section and then rejects one. Found by a probe; fix and test in the PR."
-
-7. **2:50 close (10s).** Landing page CTA.
-   "Gauntlet. Open source, runs offline in ten seconds, live snapshot at openminion-gauntlet.vercel.app."
+- Light in front of you at eye level, never only behind you.
+- Phone camera (or iPhone as Continuity Camera) beats a laptop webcam. 16:9, landscape. Head and shoulders, centered.
+- Quiet room. Earbud mic is fine.
+- Hit record, **clap once** with your hands in frame, wait a second, then start. The clap syncs picture and voice and gets cut.
+- One take. If you stumble, pause, then say the whole sentence again; the edit keeps the last attempt.
+- Talk to one person, not an audience. Leave a second of silence at the start and end.
+- Record a 5 second test first and send it; it gets checked for frame rate, light and sound before the real take.
+- Send the raw file, untrimmed.

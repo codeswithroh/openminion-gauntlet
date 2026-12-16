@@ -48,6 +48,15 @@ Every failure goes to a triage pipeline of four OpenMinion agents:
   - A non-idempotent tool listed twice in one reply ran twice.
   - An approved handoff ran the peer, then its answer was paraphrased away.
 
+## The dashboard
+
+`gauntlet serve` opens a dashboard with live runs and triage; the hosted snapshot shows every stored run:
+- pass rate over time per target, a block × target heatmap and a status donut
+- every probe on every target, with expected vs actual, tokens, LLM calls and the evidence
+- **Triage with agent** on any failure, with Allow once / Deny for the publisher's write
+- a radar and probe-by-probe diff for any two targets
+- a searchable index of the 352 OpenMinion issues the triage agent checks for duplicates
+
 ## How it uses OpenMinion
 
 `Agent`, `@tool` (scopes, `idempotent`, `dangerous`), `forced_tools`, `approval_callback`, `session_id`, `subagent`, `Handoff`, `output_type`, `MemoryBundle`, `APIRuntime.submit_turn().stream()`, `ProviderError`, `TurnTimeoutError`, and the `skill test`, `doctor --json` and `status readiness` CLIs. Each target gets its own `OPENMINION_HOME`.

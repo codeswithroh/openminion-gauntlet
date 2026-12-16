@@ -119,12 +119,16 @@ Each target gets its own OpenMinion home under `.gauntlet/targets/<id>/`, create
 
 `gauntlet serve` starts a local dashboard. `/` is a short landing page; `/app` is the dashboard:
 
-- **Overview**: pass rate, findings, a block × target heatmap, status donut, probe time per target, recent runs
-- **Runs**: every run with a stacked result bar; click for every probe, live while it runs
-- **Probes**: the catalog by block, with the latest status on each target
-- **Compare**: two targets side by side, probe by probe (Cortensor Portal vs Groq serve the same gpt-oss-20b)
-- **Findings**: triaged failures, duplicate links, approval state, the rendered draft
+- **Overview**: the focus target's result, 4 stat cards with sparklines, pass rate over time per target, status donut, a block × target heatmap (click a cell for its probes), probe time per target, the probes not passing, the triage agent's latest findings, a run calendar and recent runs
+- **Runs**: a stacked result bar per run, search, filters by status, target and day; click for every probe, live while it runs
+- **Probes**: block tabs and a probe × target grid of status dots; filter to probes failing somewhere
+- **Compare**: two targets side by side with a pass-rate-by-block radar and the probes where they split (Cortensor Portal and Groq serve the same gpt-oss-20b)
+- **Findings**: the triage pipeline with counts, then a board of new bugs, known issues and provider limits, each with its draft
+- **Models**: one card per target with its pass rate, block tiles, trend and Run / Compare buttons
+- **Known issues**: the 352 indexed OpenMinion issues, searchable by text, state and label, with the probes that cover each one
 - **Report**: the Building Blocks Tested markdown, copy or download
+
+Press ⌘K (or `/`) to search probes, runs, findings and issues from anywhere; keys 1 to 8 switch pages.
 
 Open a failed probe and press **Triage with agent** to watch the investigator, classifier and reviewer run, then approve or deny saving the draft.
 
@@ -160,7 +164,7 @@ tests/                            offline tests
 
 ## Dependencies
 
-`openminion==0.1.26` (Apache-2.0), `pydantic`, `fastapi`, `uvicorn`. The dashboard has no frontend build step and loads nothing from a CDN. Issue data comes from the public GitHub API for `openminion/openminion`.
+`openminion==0.1.26` (Apache-2.0), `pydantic`, `fastapi`, `uvicorn`. The dashboard and landing page have no build step. They load fonts from Google Fonts, and the landing page loads GSAP and Lenis from jsDelivr for scroll animation; both pages still work if those fail to load. Issue data comes from the public GitHub API for `openminion/openminion`.
 
 ## License
 
