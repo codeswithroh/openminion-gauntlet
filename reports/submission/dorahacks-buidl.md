@@ -7,7 +7,7 @@
 **Links**
 - GitHub: https://github.com/codeswithroh/openminion-gauntlet
 - Live demo (no install): https://openminion-gauntlet.vercel.app
-- Demo video: <link>
+- Demo video: https://www.youtube.com/watch?v=Vm4Oh5kgk3Y
 - Submission PR: https://github.com/cortensor/community-projects/pull/223
 
 **Tags:** openminion, sdk, testing, agents, cortensor

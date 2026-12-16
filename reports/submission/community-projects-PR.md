@@ -9,7 +9,7 @@
 - **OpenMinion SDK:** `openminion==0.1.26`
 - **Standalone repo:** https://github.com/codeswithroh/openminion-gauntlet
 - **Live snapshot (no install):** https://openminion-gauntlet.vercel.app (dashboard at `/app`)
-- **Demo video:** <link>
+- **Demo video:** https://www.youtube.com/watch?v=Vm4Oh5kgk3Y
 - **DoraHacks BUIDL:** https://dorahacks.io/build/54976
 
 ## What it does

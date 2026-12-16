@@ -19,7 +19,7 @@ Built for [Cortensor Hackathon #5](https://dorahacks.io/hackathon/2418/detail) o
 | Public source and README with setup and run steps | this repo, [Quick start](#quick-start) |
 | Short explanation of the OpenMinion SDK workflow | [The workflow](#the-workflow), [OpenMinion SDK usage](#openminion-sdk-usage) |
 | One working example | `gauntlet run --target echo` (no key), live runs on the [snapshot](https://openminion-gauntlet.vercel.app/app) |
-| 1 to 5 minute demo video | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (video link added at submission) |
+| 1 to 5 minute demo video | [1:29 on YouTube](https://www.youtube.com/watch?v=Vm4Oh5kgk3Y) (script: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)) |
 | Building Blocks Tested note | [BUILDING_BLOCKS_TESTED.md](BUILDING_BLOCKS_TESTED.md) |
 | What We Learned note | [WHAT_WE_LEARNED.md](WHAT_WE_LEARNED.md) |
 | Tests | 43 offline tests plus the echo suite, run in [CI](.github/workflows/tests.yml) on Python 3.11 and 3.12 |
