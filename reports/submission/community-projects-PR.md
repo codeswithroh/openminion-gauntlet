@@ -21,8 +21,8 @@ Gauntlet tells an OpenMinion builder which building blocks work on their model b
 4. **Triage is four OpenMinion agents:** an investigator with read-only `@tool`s and the `gauntlet-triage` skill, a classifier that records a typed verdict, a reviewer `subagent`, and a publisher gated by `approval_callback`. It searches the 350+ existing OpenMinion issues before calling anything new.
 
 ## Findings (details in WHAT_WE_LEARNED.md)
-- **Original bug 1:** `skill test` tells authors to add `## Goal`, then reports `## Goal` missing. Issue <link>, fix PR <link>.
-- **Original bug 2:** Gemma 4's `<thought>` reasoning leaks into `result.text`, because the SDK strips only `<think>` blocks. Seen in 8 of 36 probes. Issue <link>, fix PR <link>.
+- **Original bug 1:** `skill test` tells authors to add `## Goal`, then reports `## Goal` missing. Issue [#1203](https://github.com/openminion/openminion/issues/1203), fix PR [#1205](https://github.com/openminion/openminion/pull/1205).
+- **Original bug 2:** Gemma 4's `<thought>` reasoning leaks into `result.text`, because the SDK strips only `<think>` blocks. Seen in 8 of 36 probes. Issue [#1204](https://github.com/openminion/openminion/issues/1204), fix PR [#1206](https://github.com/openminion/openminion/pull/1206).
 - On Gemini, a reply listed the same non-idempotent tool call twice and both ran. An approved `Handoff` ran the peer, then its answer was paraphrased away.
 - A tool-less Agent sends about 45 KB per request (8 control tools and a 17 KB system prompt). That is over Groq's 8,000 tokens-per-minute free tier, so every tool-less call returns HTTP 413. Attaching one SDK tool drops it to 11 KB (#1074).
 - One full suite costs more than Groq's 200,000 tokens-per-day free quota on any single model.

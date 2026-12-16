@@ -10,8 +10,8 @@ We searched the 350+ open and closed OpenMinion issues (`gauntlet issues search`
 | Version | `openminion==0.1.26`; rechecked on `dev` at `8744a8a0` |
 | Cause | `normalize_section_name()` aliases `purpose` to `summary` but not `goal`, while the harness warning tells authors to use either |
 | Fix | one alias entry plus a parser regression test that fails without it |
-| Issue | draft: [reports/upstream/skill-goal-heading.md](reports/upstream/skill-goal-heading.md) (link added when filed) |
-| Fix PR | ready locally on branch `fix/skill-goal-section-alias`; opened against `dev` after the maintainers confirm scope, as CONTRIBUTING asks |
+| Issue | [openminion/openminion#1203](https://github.com/openminion/openminion/issues/1203) |
+| Fix PR | [openminion/openminion#1205](https://github.com/openminion/openminion/pull/1205) against `dev` |
 
 ## Original: Gemma 4 `<thought>` reasoning reaches `result.text`
 
@@ -21,8 +21,8 @@ We searched the 350+ open and closed OpenMinion issues (`gauntlet issues search`
 | Version | `openminion==0.1.26`; rechecked on `dev` at `8744a8a0` |
 | Cause | `_VISIBLE_THINK_BLOCK_RE` strips `<think>` blocks only; Gemma 4 on Google AI Studio emits `<thought>` |
 | Fix | match `think\|thought` with a matching closing tag; provider test with the recorded Gemma response (fails without the change) |
-| Issue | draft: [reports/upstream/gemma-thought-blocks.md](reports/upstream/gemma-thought-blocks.md) (link added when filed) |
-| Fix PR | ready locally on branch `fix/strip-gemma-thought-blocks` from `dev`; opened after the maintainers confirm scope |
+| Issue | [openminion/openminion#1204](https://github.com/openminion/openminion/issues/1204) |
+| Fix PR | [openminion/openminion#1206](https://github.com/openminion/openminion/pull/1206) against `dev` |
 
 ## Observed, not yet filed
 

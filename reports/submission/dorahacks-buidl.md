@@ -8,7 +8,7 @@
 - GitHub: https://github.com/codeswithroh/openminion-gauntlet
 - Live demo (no install): https://openminion-gauntlet.vercel.app
 - Demo video: <link>
-- Submission PR: <cortensor/community-projects PR link>
+- Submission PR: https://github.com/cortensor/community-projects/pull/223
 
 **Tags:** openminion, sdk, testing, agents, cortensor
 
@@ -39,8 +39,8 @@ Every failure goes to a triage pipeline of four OpenMinion agents:
 ## What we found
 
 - **Two original bugs, each with a fix and a regression test:**
-  - `skill test` tells authors to add `## Goal`, then reports `## Goal` as missing.
-  - Gemma 4's `<thought>` reasoning leaks into `result.text`, because only `<think>` blocks are stripped.
+  - `skill test` tells authors to add `## Goal`, then reports `## Goal` as missing ([issue #1203](https://github.com/openminion/openminion/issues/1203), [fix PR #1205](https://github.com/openminion/openminion/pull/1205)).
+  - Gemma 4's `<thought>` reasoning leaks into `result.text`, because only `<think>` blocks are stripped ([issue #1204](https://github.com/openminion/openminion/issues/1204), [fix PR #1206](https://github.com/openminion/openminion/pull/1206)).
 - **A tool-less Agent sends about 45 KB per request.** That is over Groq's 8,000 tokens-per-minute free tier, so every tool-less call fails with HTTP 413. Attaching one tool drops the request to 11 KB.
 - **One full suite costs more than Groq's free daily quota.** Gauntlet records quota hits as `error`, not `fail`, and `--retry` finishes the run in place.
 - **Three runtime fallbacks replace the model's answer** with fixed text and still report the run as completed.
