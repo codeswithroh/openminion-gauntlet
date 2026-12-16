@@ -44,7 +44,7 @@ body.leaving .curtain { opacity: 1; transition-duration: 0.42s; }
 /* NAV */
 .nav { position: fixed; top: 18px; left: 0; right: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; pointer-events: none; }
 .nav > * { pointer-events: auto; }
-.brand-mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: #fff; color: #0b0a10; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); transition: transform 0.5s var(--ease); }
+.brand-mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: none; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); transition: transform 0.5s var(--ease); }
 .brand:hover .brand-mark { transform: rotate(-8deg) scale(1.06); }
 .nav-pill { position: relative; display: flex; gap: 2px; padding: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28); transition: background 0.5s, box-shadow 0.5s; }
 .nav-pill a { position: relative; z-index: 1; padding: 9px 18px; border-radius: 999px; font-size: 14px; font-weight: 500; color: #6a6678; transition: color 0.35s; white-space: nowrap; }

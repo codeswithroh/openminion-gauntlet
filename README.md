@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/brand/logo-512.png" width="112" alt="Gauntlet logo"></p>
+
 # Gauntlet
 
 Gauntlet checks which OpenMinion building blocks work on a given model, and turns every failure into a classified, deduplicated bug report.
