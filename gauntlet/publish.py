@@ -51,6 +51,8 @@ def publish(out: Path = SITE) -> dict[str, int]:
             _write_json(out / "data" / "runs" / f"{run['id']}.json", detail)
             runs += 1
     (out / "data" / "report.md").write_text(report.building_blocks_markdown())
+    from . import known_issues
+    _write_json(out / "data" / "issues.json", known_issues.slim_issues())
     drafts = 0
     for finding in store.list_findings():
         (out / "data" / "drafts").mkdir(parents=True, exist_ok=True)

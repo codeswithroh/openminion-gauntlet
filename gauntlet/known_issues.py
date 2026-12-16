@@ -115,3 +115,20 @@ def search(query: str, limit: int = 5) -> list[dict]:
         }
         for s, i in scored[:limit]
     ]
+
+
+def slim_issues() -> list[dict]:
+    """Number, title, state, labels and a short excerpt for the dashboard's issue explorer."""
+    import json as _json
+    out = []
+    for item in _index()[0]:
+        labels = item.get("labels") or []
+        if isinstance(labels, str):
+            try:
+                labels = _json.loads(labels)
+            except Exception:
+                labels = []
+        body = " ".join(str(item.get("body") or "").split())
+        out.append({"number": int(item["number"]), "title": item.get("title", ""), "state": item.get("state", ""),
+                    "labels": labels, "excerpt": body[:220], "url": item.get("url", "")})
+    return out

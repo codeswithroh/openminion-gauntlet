@@ -12,6 +12,10 @@
       "destination": "/data/summary.json"
     },
     {
+      "source": "/api/issues",
+      "destination": "/data/issues.json"
+    },
+    {
       "source": "/api/runs",
       "destination": "/data/runs.json"
     },

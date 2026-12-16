@@ -205,6 +205,12 @@ def api_triage_approval(job_id: str, decision: Decision):
     return {"ok": True}
 
 
+@app.get("/api/issues")
+def api_issues():
+    from . import known_issues
+    return known_issues.slim_issues()
+
+
 @app.get("/api/findings")
 def api_findings():
     return store.list_findings()
