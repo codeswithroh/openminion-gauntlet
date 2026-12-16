@@ -10,7 +10,7 @@
 - **Standalone repo:** https://github.com/codeswithroh/openminion-gauntlet
 - **Live snapshot (no install):** https://openminion-gauntlet.vercel.app (dashboard at `/app`)
 - **Demo video:** <link>
-- **DoraHacks BUIDL:** <link>
+- **DoraHacks BUIDL:** https://dorahacks.io/build/54976
 
 ## What it does
 Gauntlet tells an OpenMinion builder which building blocks work on their model before they ship, and turns each failure into a deduplicated bug report.
